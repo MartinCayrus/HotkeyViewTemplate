@@ -1,0 +1,125 @@
+public class HotkeyViewTemplateCommand : IExternalCommand
+{
+    private const string ActivePrefix = "(Active)";
+
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+    {
+        const string featureName = "Hotkey View Template";
+
+        try
+        {
+            UIApplication uiapp = commandData.Application;
+            Document doc = uiapp.ActiveUIDocument.Document;
+
+            View activeView = doc.ActiveView;
+            ElementId templateId = activeView.ViewTemplateId;
+
+            // No template: the view owns its own V/G.
+            if (templateId == ElementId.InvalidElementId)
+                return PostVisibilityGraphics(uiapp);
+
+            // Temporary view properties are edited on the view, not the template.
+            if (activeView.IsInTemporaryViewMode(TemporaryViewMode.TemporaryViewProperties))
+                return PostVisibilityGraphics(uiapp);
+
+            // Template leaves model V/G uncontrolled: the view still owns it.
+            View template = (View)doc.GetElement(templateId);
+            ICollection<ElementId> nonControlled = template.GetNonControlledTemplateParameterIds();
+            if (nonControlled.Contains(new ElementId(BuiltInParameter.VIS_GRAPHICS_MODEL)))
+                return PostVisibilityGraphics(uiapp);
+
+            // The template controls V/G. Manage View Templates does not say which template
+            // belongs to the active view, so prefix its name: "(" sorts to the top of the list.
+            if (!template.Name.StartsWith(ActivePrefix, StringComparison.Ordinal))
+            {
+                using (Transaction tx = new Transaction(doc, "Add (Active) prefix"))
+                {
+                    tx.Start();
+                    template.Name = ActivePrefix + template.Name;
+                    tx.Commit();
+                }
+            }
+
+            // Wire the cleanup first, then let the posted command open the dialog.
+            var monitor = new RevitCommandEndedMonitor(uiapp);
+            monitor.CommandEnded += (s, e) => RemovePrefix(doc, templateId);
+
+            uiapp.PostCommand(RevitCommandId.LookupPostableCommandId(PostableCommand.ManageViewTemplates));
+
+            return Result.Succeeded;
+        }
+        catch (Exception e)
+        {
+            RevitMiscUtils.ShowUnexpectedErrorDialog(featureName, e);
+            return Result.Failed;
+        }
+    }
+
+    private static Result PostVisibilityGraphics(UIApplication uiapp)
+    {
+        uiapp.PostCommand(RevitCommandId.LookupPostableCommandId(PostableCommand.VisibilityOrGraphics));
+        return Result.Succeeded;
+    }
+
+    // Runs from an Idling callback, so it must never throw. Re-fetches the template by id
+    // rather than capturing the element, which could go stale while the dialog is open.
+    private static void RemovePrefix(Document doc, ElementId templateId)
+    {
+        try
+        {
+            if (doc == null || !doc.IsValidObject || doc.IsReadOnly)
+                return;
+
+            View template = doc.GetElement(templateId) as View;
+            if (template == null || !template.IsValidObject)
+                return;
+
+            string name = template.Name;
+            if (!name.StartsWith(ActivePrefix, StringComparison.Ordinal))
+                return;
+
+            using (Transaction tx = new Transaction(doc, "Remove (Active) prefix"))
+            {
+                tx.Start();
+                template.Name = name.Substring(ActivePrefix.Length);
+                tx.Commit();
+            }
+        }
+        catch
+        {
+            // Deliberate: an exception escaping an Idling handler takes Revit down.
+            // Worst case the prefix survives, and the next run strips it.
+        }
+    }
+
+    /// <summary>
+    /// Detects when a posted command finished. Revit has no completion event for PostCommand,
+    /// but a modal dialog stalls the Idling loop: the first tick fires as this command returns,
+    /// and the next one cannot arrive until the dialog is dismissed.
+    /// </summary>
+    public class RevitCommandEndedMonitor
+    {
+        private readonly UIApplication _uiApplication;
+        private bool _skipFirstTick = true;
+
+        public event EventHandler CommandEnded;
+
+        public RevitCommandEndedMonitor(UIApplication uiApplication)
+        {
+            _uiApplication = uiApplication;
+            _uiApplication.Idling += OnIdling;
+        }
+
+        private void OnIdling(object sender, IdlingEventArgs e)
+        {
+            if (_skipFirstTick)
+            {
+                _skipFirstTick = false;
+                return;
+            }
+
+            _uiApplication.Idling -= OnIdling;
+            CommandEnded?.Invoke(this, EventArgs.Empty);
+        }
+    }
+}
