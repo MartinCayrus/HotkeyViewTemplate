@@ -17,4 +17,13 @@ For Revit, context aware replacement for the VV hotkey. Opens whichever dialog a
         - “**Visibility Graphics**” is added when changes to the **View Template** are incorporated⚠️
         - **“Remove (Active) Prefix**” is added after closing **Manage View Templates**⚠️
 
-### ⚠️Make sure you understand these issues before setting up the button⚠️<img width="1305" height="417" alt="Untitled" src="https://github.com/user-attachments/assets/4d8ec398-5c7c-457c-a128-12aa736e9419" />
+<img width="1374" height="710" alt="Hotkey View Template" src="https://github.com/user-attachments/assets/458baa6d-06de-49d3-b0c1-95e9b6d93cd8" />
+
+### ⚠️Make sure you understand these issues before setting up the button⚠️
+
+<img width="1305" height="417" alt="Undo snip" src="https://github.com/user-attachments/assets/4d8ec398-5c7c-457c-a128-12aa736e9419" />
+
+<img width="717" height="1238" alt="(Active) snip" src="https://github.com/user-attachments/assets/7e76d4fb-f611-4ce4-a359-8f52ee5a26ed" />
+
+
+
