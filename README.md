@@ -8,6 +8,8 @@ For Revit, context aware replacement for the VV hotkey. Opens whichever dialog a
 3. Search Hotkey View Template and **Assign** “VV” Shortcut
 4. New “VV” shortcut is ready to use
 
+<img width="1374" height="710" alt="Hotkey View Template" src="https://github.com/user-attachments/assets/458baa6d-06de-49d3-b0c1-95e9b6d93cd8" />
+
 ⚠️Important⚠️:
 
 - When run this tool will generate **2 or 3** actions on the Undo/Redo⚠️
@@ -16,8 +18,6 @@ For Revit, context aware replacement for the VV hotkey. Opens whichever dialog a
         - “**Add (Active) Prefix**” is added before opening **Manage View Templates**⚠️
         - “**Visibility Graphics**” is added when changes to the **View Template** are incorporated⚠️
         - **“Remove (Active) Prefix**” is added after closing **Manage View Templates**⚠️
-
-<img width="1374" height="710" alt="Hotkey View Template" src="https://github.com/user-attachments/assets/458baa6d-06de-49d3-b0c1-95e9b6d93cd8" />
 
 ### ⚠️Make sure you understand these issues before setting up the button⚠️
 
